@@ -2,7 +2,12 @@
   "hh": {
     "region_subdomain": "voronezh",
     "area_id": 26,
-    "search_text": "python разработчик",
+    "search_texts": [
+      "python разработчик",
+      "AI разработчик",
+      "LLM engineer",
+      "разработчик нейросетей"
+    ],
     "min_salary": 50000,
     "exclude_title": [
       "middle", "мидл", "senior", "сеньор", "синьор",
