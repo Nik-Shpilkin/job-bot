@@ -52,42 +52,49 @@ def is_excluded_by_description(description: str, config: dict) -> bool:
 
 
 def fetch_hh_vacancies(config: dict) -> list:
-    """Парсит RSS-ленту hh.ru по региону и тексту поиска."""
+    """Парсит RSS-ленту hh.ru по региону и всем текстам поиска."""
     subdomain = config["hh"]["region_subdomain"]
-    text = quote(config["hh"]["search_text"])
-    url = f"https://{subdomain}.hh.ru/search/vacancy/rss?text={text}"
-
     headers = {"User-Agent": HH_USER_AGENT}
-    response = requests.get(url, headers=headers, timeout=30)
-    response.raise_for_status()
-
-    soup = BeautifulSoup(response.content, "xml")
     vacancies = []
+    seen_links = set()
 
-    for item in soup.find_all("item"):
-        title = item.find("title").text.strip()
-        link = item.find("link").text.strip()
-        description = item.find("description").text.strip() if item.find("description") else ""
-        pub_date = item.find("pubDate").text.strip() if item.find("pubDate") else ""
+    for search_text in config["hh"]["search_texts"]:
+        text = quote(search_text)
+        url = f"https://{subdomain}.hh.ru/search/vacancy/rss?text={text}"
 
-        if is_excluded(title, config):
-            continue
-        if is_excluded_by_description(description, config):
-            continue
+        response = requests.get(url, headers=headers, timeout=30)
+        response.raise_for_status()
 
-        salary = extract_salary(description)
-        if salary is not None and salary < config["hh"]["min_salary"]:
-            continue
+        soup = BeautifulSoup(response.content, "xml")
 
-        vacancies.append({
-            "id": make_id(link),
-            "title": title,
-            "link": link,
-            "description": description,
-            "salary": salary,
-            "pub_date": pub_date,
-            "source": "hh.ru",
-        })
+        for item in soup.find_all("item"):
+            title = item.find("title").text.strip()
+            link = item.find("link").text.strip()
+            description = item.find("description").text.strip() if item.find("description") else ""
+            pub_date = item.find("pubDate").text.strip() if item.find("pubDate") else ""
+
+            if link in seen_links:
+                continue
+            seen_links.add(link)
+
+            if is_excluded(title, config):
+                continue
+            if is_excluded_by_description(description, config):
+                continue
+
+            salary = extract_salary(description)
+            if salary is not None and salary < config["hh"]["min_salary"]:
+                continue
+
+            vacancies.append({
+                "id": make_id(link),
+                "title": title,
+                "link": link,
+                "description": description,
+                "salary": salary,
+                "pub_date": pub_date,
+                "source": "hh.ru",
+            })
 
     return vacancies
 
