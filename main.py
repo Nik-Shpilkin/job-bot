@@ -82,6 +82,9 @@ def fetch_hh_vacancies(config: dict) -> list:
                 continue
 
             title = title_el.get_text(strip=True)
+            allowed_keywords = ["python", "разработчик", "developer", "backend", "программист","ai"]
+            if not any(kw in title.lower() for kw in allowed_keywords):
+            continue
             link = title_el.get("href", "")
             if not link or link in seen_links:
                 continue
