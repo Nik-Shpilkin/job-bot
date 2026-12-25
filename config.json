@@ -14,8 +14,8 @@
       "lead", "лид", "team lead", "тимлид",
       "principal", "staff", "head", "руководитель",
       "директор", "архитектор",
-      "java", ".net", "c#", "qa", "тестировщик", 
-      "аналитик", "mlops", "frontend", "fullstack", "php",
+      "java", ".net", "c#", "qa", "тестировщик",
+      "аналитик", "mlops", "frontend", "fullstack", "php"
     ],
     "exclude_by_description": true,
     "exclude_description_phrases": [
