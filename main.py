@@ -69,9 +69,11 @@ def fetch_hh_vacancies(config: dict) -> list:
 
         response = requests.get(url, params=params, headers=headers, timeout=30)
         response.raise_for_status()
+        print(f"hh.ru: длина ответа для '{search_text}': {len(response.text)}")
+        print(f"hh.ru: начало ответа: {response.text[:200]}")
 
         soup = BeautifulSoup(response.text, "html.parser")
-        items = soup.find_all("div", attrs={"data-qa": "vacancy-serp__vacancy"})
+        items = soup.find_all(attrs={"data-qa": re.compile(r"^vacancy-serp__vacancy( |$)")})
         print(f"hh.ru: найдено элементов для '{search_text}': {len(items)}")
 
         for item in items:
