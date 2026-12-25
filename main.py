@@ -72,6 +72,7 @@ def fetch_hh_vacancies(config: dict) -> list:
 
         soup = BeautifulSoup(response.text, "html.parser")
         items = soup.find_all("div", attrs={"data-qa": "vacancy-serp__vacancy"})
+        print(f"hh.ru: найдено элементов для '{search_text}': {len(items)}")
 
         for item in items:
             title_el = item.find("a", attrs={"data-qa": "serp-item__title"})
