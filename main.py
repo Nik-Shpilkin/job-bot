@@ -52,38 +52,53 @@ def is_excluded_by_description(description: str, config: dict) -> bool:
 
 
 def fetch_hh_vacancies(config: dict) -> list:
-    """Парсит RSS-ленту hh.ru по региону и всем текстам поиска."""
+    """Парсит HTML-страницу поиска hh.ru по региону и текстам поиска."""
     subdomain = config["hh"]["region_subdomain"]
+    area = config["hh"]["area_id"]
     headers = {"User-Agent": HH_USER_AGENT}
     vacancies = []
     seen_links = set()
 
     for search_text in config["hh"]["search_texts"]:
-        text = quote(search_text)
-        url = f"https://{subdomain}.hh.ru/search/vacancy/rss?text={text}"
+        params = {
+            "text": search_text,
+            "area": area,
+            "experience": "1,2",  # без опыта + 1–3 года
+        }
+        url = f"https://{subdomain}.hh.ru/search/vacancy"
 
-        response = requests.get(url, headers=headers, timeout=30)
+        response = requests.get(url, params=params, headers=headers, timeout=30)
         response.raise_for_status()
 
-        soup = BeautifulSoup(response.content, "xml")
+        soup = BeautifulSoup(response.text, "html.parser")
+        items = soup.find_all("div", attrs={"data-qa": "vacancy-serp__vacancy"})
 
-        for item in soup.find_all("item"):
-            title = item.find("title").text.strip()
-            link = item.find("link").text.strip()
-            description = item.find("description").text.strip() if item.find("description") else ""
-            pub_date = item.find("pubDate").text.strip() if item.find("pubDate") else ""
+        for item in items:
+            title_el = item.find("a", attrs={"data-qa": "serp-item__title"})
+            if not title_el:
+                continue
 
-            if link in seen_links:
+            title = title_el.get_text(strip=True)
+            link = title_el.get("href", "")
+            if not link or link in seen_links:
                 continue
             seen_links.add(link)
 
             if is_excluded(title, config):
                 continue
-            if is_excluded_by_description(description, config):
-                continue
 
-            salary = extract_salary(description)
-            if salary is not None and salary < config["hh"]["min_salary"]:
+            # зарплата
+            salary = None
+            salary_el = item.find(attrs={"data-qa": "vacancy-serp__vacancy-compensation"})
+            if salary_el:
+                salary = extract_salary(salary_el.get_text(" ", strip=True))
+                if salary is not None and salary < config["hh"]["min_salary"]:
+                    continue
+
+            # описание (короткое, если есть)
+            snippet_el = item.find(attrs={"data-qa": "vacancy-serp__vacancy_snippet_responsibility"})
+            description = snippet_el.get_text(" ", strip=True) if snippet_el else ""
+            if is_excluded_by_description(description, config):
                 continue
 
             vacancies.append({
@@ -92,7 +107,7 @@ def fetch_hh_vacancies(config: dict) -> list:
                 "link": link,
                 "description": description,
                 "salary": salary,
-                "pub_date": pub_date,
+                "pub_date": "",
                 "source": "hh.ru",
             })
 
