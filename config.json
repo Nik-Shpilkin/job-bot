@@ -15,7 +15,10 @@
       "principal", "staff", "head", "руководитель",
       "директор", "архитектор",
       "java", ".net", "c#", "qa", "тестировщик",
-      "аналитик", "mlops", "frontend", "fullstack", "php"
+      "аналитик", "mlops", "frontend", "fullstack", "php",
+      "c++", "1с", "1c", "embedded", "fpv",
+      "менеджер", "продаж", "дизайнер", "режиссёр", "режиссер",
+      "инженер по качеству", "тестированию", "инженер по тест"
     ],
     "exclude_by_description": true,
     "exclude_description_phrases": [
