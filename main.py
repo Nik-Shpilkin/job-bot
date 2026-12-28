@@ -197,7 +197,7 @@ def fetch_telegram_channel(channel: str) -> list:
         text_el = msg.find("div", class_="tgme_widget_message_text")
         if not text_el:
             continue
-        text = text_el.get_text(" ", strip=True)
+        text = text_el.get_text("\n", strip=True)
         msg_id = msg.get("data-post", "")
         link = f"https://t.me/{msg_id}" if msg_id else f"https://t.me/{channel}"
         vacancies.extend(split_digest(text, channel, link))
