@@ -131,7 +131,51 @@ def extract_salary(text: str):
             return int(digits)
     return None
 
+def split_digest(text: str, channel: str, link: str) -> list:
+    """Разбивает пост-подборку на отдельные вакансии по строкам с маркерами."""
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
+    if not lines:
+        return []
 
+    header = lines[0]
+    items = []
+    current = []
+
+    for line in lines[1:]:
+        if re.match(r"^[-•*]\s+", line) or re.match(r"^\d+\.\s+", line):
+            if current:
+                items.append(" ".join(current))
+            current = [re.sub(r"^[-•*\d.\s]+", "", line)]
+        else:
+            current.append(line)
+
+    if current:
+        items.append(" ".join(current))
+
+    if not items:
+        return [{
+            "id": make_id(link),
+            "title": text[:100],
+            "link": link,
+            "description": text,
+            "salary": extract_salary(text),
+            "pub_date": "",
+            "source": f"@{channel}",
+        }]
+
+    result = []
+    for item in items:
+        full_text = f"{header}\n{item}"
+        result.append({
+            "id": make_id(link + item[:50]),
+            "title": item[:100],
+            "link": link,
+            "description": full_text,
+            "salary": extract_salary(full_text),
+            "pub_date": "",
+            "source": f"@{channel}",
+        })
+    return result
 def fetch_telegram_channel(channel: str) -> list:
     """Парсит публичную веб-версию канала t.me/s/<channel>."""
     url = f"https://t.me/s/{channel}"
@@ -150,15 +194,7 @@ def fetch_telegram_channel(channel: str) -> list:
         text = text_el.get_text(" ", strip=True)
         msg_id = msg.get("data-post", "")
         link = f"https://t.me/{msg_id}" if msg_id else f"https://t.me/{channel}"
-        vacancies.append({
-            "id": make_id(link),
-            "title": text[:100],
-            "link": link,
-            "description": text,
-            "salary": extract_salary(text),
-            "pub_date": "",
-            "source": f"@{channel}",
-        })
+        vacancies.extend(split_digest(text, channel, link))
     return vacancies
 
 
