@@ -164,16 +164,24 @@ def fetch_telegram_channel(channel: str) -> list:
 
 def filter_channel_vacancy(v: dict, config: dict) -> bool:
     text = (v["title"] + " " + v["description"]).lower()
+    title_only = v["title"].lower()
+
     if "python" not in text:
         return False
-    if not any(kw in text for kw in ["junior", "стажёр", "стажер", "джуниор", "intern"]):
+
+    junior_words = ["junior", "стажёр", "стажер", "джуниор", "intern", "начинающий", "без опыта"]
+    if not any(kw in text for kw in junior_words):
         return False
+
+    # исключения проверяем ТОЛЬКО по заголовку, а не по всему описанию
     for word in config["hh"]["exclude_title"]:
-        if word in text:
+        if word in title_only:
             return False
+
     salary = v.get("salary")
     if salary is not None and salary < config["hh"]["min_salary"]:
         return False
+   
     return True
 
 
@@ -218,6 +226,8 @@ def main():
             for v in channel_vacancies:
                 if filter_channel_vacancy(v, config):
                     all_vacancies.append(v)
+                else:
+                    print(f"Отсеяно канал {channel}: {v['title'][:80]}")
             time.sleep(1)
         except Exception as e:
             print(f"Ошибка канала {channel}: {e}")
