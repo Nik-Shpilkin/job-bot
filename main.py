@@ -82,7 +82,7 @@ def fetch_hh_vacancies(config: dict) -> list:
                 continue
 
             title = title_el.get_text(strip=True)
-            allowed_keywords = ["python", "разработчик", "developer", "backend", "программист","ai"]
+            allowed_keywords = ["python", "разработчик", "developer", "backend", "программист",]
             if not any(kw in title.lower() for kw in allowed_keywords):
                 continue
             link = title_el.get("href", "")
@@ -132,25 +132,31 @@ def extract_salary(text: str):
     return None
 
 def split_digest(text: str, channel: str, link: str) -> list:
-    """Разбивает пост-подборку на отдельные вакансии по строкам с маркерами."""
+    """Разбивает пост-подборку на отдельные вакансии, сохраняя подзаголовки."""
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     if not lines:
         return []
 
     header = lines[0]
+    current_subheader = ""
     items = []
     current = []
 
     for line in lines[1:]:
+        # подзаголовок — строка, заканчивающаяся на ":" (например, "Junior Python:")
+        if line.endswith(":") and not line.startswith(("-", "•", "*")):
+            current_subheader = line
+            continue
+
         if re.match(r"^[-•*]\s+", line) or re.match(r"^\d+\.\s+", line):
             if current:
-                items.append(" ".join(current))
+                items.append((current_subheader, " ".join(current)))
             current = [re.sub(r"^[-•*\d.\s]+", "", line)]
         else:
             current.append(line)
 
     if current:
-        items.append(" ".join(current))
+        items.append((current_subheader, " ".join(current)))
 
     if not items:
         return [{
@@ -164,8 +170,8 @@ def split_digest(text: str, channel: str, link: str) -> list:
         }]
 
     result = []
-    for item in items:
-        full_text = f"{header}\n{item}"
+    for subheader, item in items:
+        full_text = f"{header}\n{subheader}\n{item}".strip()
         result.append({
             "id": make_id(link + item[:50]),
             "title": item[:100],
