@@ -8,7 +8,7 @@
       "LLM engineer",
       "разработчик нейросетей"
     ],
-    "min_salary": 50000,
+    "min_salary": 30000,
     "exclude_title": [
       "middle", "мидл", "senior", "сеньор", "синьор",
       "lead", "лид", "team lead", "тимлид",
